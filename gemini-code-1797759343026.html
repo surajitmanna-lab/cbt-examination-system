@@ -3,55 +3,122 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CBT Practice Exam</title>
+  <title>Advanced CBT Exam</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 20px; background: #f4f6f9; }
-    .card { background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    body { font-family: Arial, sans-serif; max-width: 960px; margin: 20px auto; padding: 15px; background: #f4f6f9; color: #333; }
+    .container { display: grid; grid-template-columns: 1fr 260px; gap: 20px; }
+    @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+    .card { background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
     .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 12px; margin-bottom: 20px; }
     .timer { font-weight: bold; color: #d9534f; font-size: 18px; }
-    .option { display: block; margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; }
-    .option:hover { background: #eef5ff; }
-    button { background: #0066cc; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-size: 15px; margin-top: 15px; }
-    button:hover { background: #004c99; }
+    .option { display: block; margin: 10px 0; padding: 12px; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; transition: 0.15s; }
+    .option:hover { background: #eef5ff; border-color: #0066cc; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    button { border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold; }
+    .btn-primary { background: #0066cc; color: #fff; }
+    .btn-warning { background: #f0ad4e; color: #fff; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .btn-danger { background: #d9534f; color: #fff; width: 100%; margin-top: 15px; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+    .q-btn { padding: 10px 0; border-radius: 6px; border: 1px solid #ccc; background: #fff; color: #333; cursor: pointer; font-weight: bold; }
+    .q-btn.current { outline: 2px solid #000; }
+    .q-btn.answered { background: #28a745; color: #fff; border-color: #28a745; }
+    .q-btn.marked { background: #6f42c1; color: #fff; border-color: #6f42c1; }
+    .legend { font-size: 12px; margin-top: 15px; display: grid; gap: 6px; }
+    .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
     .hidden { display: none; }
+    .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
   </style>
 </head>
 <body>
-  <div class="card" id="exam-box">
-    <div class="header">
-      <h2 style="margin:0;">CBT Online Exam</h2>
-      <div class="timer" id="timer">Time Left: 05:00</div>
+
+  <div class="container" id="exam-screen">
+    <!-- Left: Question Area -->
+    <div class="card">
+      <div class="header">
+        <div>
+          <h2 style="margin:0;">CBT Online Exam</h2>
+          <small style="color:#666;">+4 Correct | -1 Wrong | 0 Unattempted</small>
+        </div>
+        <div class="timer" id="timer">05:00</div>
+      </div>
+
+      <h3 id="question-text"></h3>
+      <div id="options-box"></div>
+
+      <div class="actions">
+        <button class="btn-secondary" onclick="prevQuestion()">Previous</button>
+        <button class="btn-secondary" onclick="clearResponse()">Clear Response</button>
+        <button class="btn-warning" onclick="toggleMark()">Mark for Review</button>
+        <button class="btn-primary" onclick="nextQuestion()">Save & Next</button>
+      </div>
     </div>
-    <h3 id="question-text"></h3>
-    <div id="options-box"></div>
-    <button id="next-btn" onclick="nextQuestion()">Next Question</button>
-    <button id="submit-btn" class="hidden" onclick="submitExam()">Submit Exam</button>
+
+    <!-- Right: Question Palette -->
+    <div class="card">
+      <h3 style="margin-top:0;">Question Palette</h3>
+      <div class="palette-grid" id="palette"></div>
+
+      <div class="legend">
+        <div><span class="dot" style="background:#28a745;"></span>Answered</div>
+        <div><span class="dot" style="background:#6f42c1;"></span>Marked for Review</div>
+        <div><span class="dot" style="background:#fff; border:1px solid #ccc;"></span>Not Answered</div>
+      </div>
+
+      <button class="btn-danger" onclick="submitExam()">Submit Exam</button>
+    </div>
   </div>
 
-  <div class="card hidden" id="result-box">
-    <h2>Exam Completed!</h2>
-    <p id="score-text" style="font-size: 18px;"></p>
-    <button onclick="location.reload()">Retake Exam</button>
+  <!-- Result Screen -->
+  <div class="card hidden" id="result-screen" style="max-width: 500px; margin: 40px auto;">
+    <h2 style="margin-top:0;">Exam Summary</h2>
+    <div class="stat-row"><span>Total Questions</span><strong id="res-total"></strong></div>
+    <div class="stat-row"><span>Correct Answers (+4)</span><strong id="res-correct" style="color:#28a745;"></strong></div>
+    <div class="stat-row"><span>Wrong Answers (-1)</span><strong id="res-wrong" style="color:#d9534f;"></strong></div>
+    <div class="stat-row"><span>Unattempted (0)</span><strong id="res-skipped"></strong></div>
+    <div class="stat-row" style="font-size:18px;"><span>Final Score</span><strong id="res-score"></strong></div>
+    <button class="btn-primary" style="margin-top:20px; width:100%;" onclick="location.reload()">Retake Exam</button>
   </div>
 
   <script>
+    const MARKS_CORRECT = 4;
+    const MARKS_WRONG = -1;
+
     const questions = [
       { q: "1. What does HTML stand for?", options: ["Hyper Text Markup Language", "High Tech Modern Language", "Hyperlink Tool Markup List"], answer: 0 },
       { q: "2. Which service hosts static websites directly from GitHub?", options: ["GitHub Actions", "GitHub Pages", "GitHub Copilot"], answer: 1 },
-      { q: "3. Which language runs the timer and scoring logic in the browser?", options: ["PHP", "SQL", "JavaScript"], answer: 2 }
+      { q: "3. Which language runs the timer and scoring logic in the browser?", options: ["PHP", "SQL", "JavaScript"], answer: 2 },
+      { q: "4. What filename is required as the default entry point on GitHub Pages?", options: ["home.html", "index.html", "main.html"], answer: 1 },
+      { q: "5. Which CSS layout makes the question palette align cleanly in a grid?", options: ["CSS Grid", "CSS Float", "CSS Table"], answer: 0 }
     ];
 
     let current = 0;
     let userAnswers = new Array(questions.length).fill(null);
+    let marked = new Array(questions.length).fill(false);
     let timeLeft = 300; // 5 minutes in seconds
 
     const timerInterval = setInterval(() => {
       timeLeft--;
       const min = String(Math.floor(timeLeft / 60)).padStart(2, '0');
       const sec = String(timeLeft % 60).padStart(2, '0');
-      document.getElementById('timer').textContent = `Time Left: ${min}:${sec}`;
+      document.getElementById('timer').textContent = `${min}:${sec}`;
       if (timeLeft <= 0) submitExam();
     }, 1000);
+
+    function renderPalette() {
+      const palette = document.getElementById('palette');
+      palette.innerHTML = '';
+      questions.forEach((_, i) => {
+        const btn = document.createElement('button');
+        btn.textContent = i + 1;
+        btn.className = 'q-btn';
+        if (i === current) btn.classList.add('current');
+        if (marked[i]) btn.classList.add('marked');
+        else if (userAnswers[i] !== null) btn.classList.add('answered');
+        btn.onclick = () => { current = i; loadQuestion(); };
+        palette.appendChild(btn);
+      });
+    }
 
     function loadQuestion() {
       const q = questions[current];
@@ -60,28 +127,51 @@
       box.innerHTML = '';
       q.options.forEach((opt, i) => {
         const checked = userAnswers[current] === i ? 'checked' : '';
-        box.innerHTML += `<label class="option"><input type="radio" name="opt" value="${i}" ${checked} onchange="userAnswers[${current}]=${i}"> ${opt}</label>`;
+        box.innerHTML += `<label class="option"><input type="radio" name="opt" value="${i}" ${checked} onchange="selectAnswer(${i})"> ${opt}</label>`;
       });
-      document.getElementById('next-btn').classList.toggle('hidden', current === questions.length - 1);
-      document.getElementById('submit-btn').classList.toggle('hidden', current !== questions.length - 1);
+      renderPalette();
+    }
+
+    function selectAnswer(i) {
+      userAnswers[current] = i;
+      renderPalette();
+    }
+
+    function clearResponse() {
+      userAnswers[current] = null;
+      loadQuestion();
+    }
+
+    function toggleMark() {
+      marked[current] = !marked[current];
+      renderPalette();
+    }
+
+    function prevQuestion() {
+      if (current > 0) { current--; loadQuestion(); }
     }
 
     function nextQuestion() {
-      if (current < questions.length - 1) {
-        current++;
-        loadQuestion();
-      }
+      if (current < questions.length - 1) { current++; loadQuestion(); }
     }
 
     function submitExam() {
       clearInterval(timerInterval);
-      let score = 0;
+      let correct = 0, wrong = 0, skipped = 0;
       questions.forEach((q, i) => {
-        if (userAnswers[i] === q.answer) score++;
+        if (userAnswers[i] === null) skipped++;
+        else if (userAnswers[i] === q.answer) correct++;
+        else wrong++;
       });
-      document.getElementById('exam-box').classList.add('hidden');
-      document.getElementById('result-box').classList.remove('hidden');
-      document.getElementById('score-text').textContent = `You scored ${score} out of ${questions.length}.`;
+      const score = (correct * MARKS_CORRECT) + (wrong * MARKS_WRONG);
+
+      document.getElementById('exam-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+      document.getElementById('res-total').textContent = questions.length;
+      document.getElementById('res-correct').textContent = correct;
+      document.getElementById('res-wrong').textContent = wrong;
+      document.getElementById('res-skipped').textContent = skipped;
+      document.getElementById('res-score').textContent = `${score} / ${questions.length * MARKS_CORRECT}`;
     }
 
     loadQuestion();
